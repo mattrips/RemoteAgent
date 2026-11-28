@@ -139,7 +139,11 @@ private final class RPCHandler: ChannelInboundHandler, @unchecked Sendable {
                     case "capabilities":
                         var capabilities = RemoteAgentCapabilities()
                         capabilities.hostThermal = .current()
+                        capabilities.operations.append("service.status")
                         var event = RemoteAgentEvent("capabilities", requestID: request.id); event.capabilities = capabilities; event.terminal = true; self.send(event, channel: channel)
+                    case "service.status":
+                        // Dashboard watches must never queue behind inference.
+                        self.send(await worker.dashboardStatus(requestID: request.id), channel: channel)
                     case "baseline.status":
                         // The bridge mirrors immutable pin metadata. This probe
                         // never takes the GPU gate or creates a session.

@@ -232,3 +232,9 @@ visibility separate from service state.
 ## Host thermal status
 
 The authenticated capabilities response includes optional hostThermal {state, sampledAt}, sampled from ProcessInfo.processInfo.thermalState in the RemoteAgent service process. States are nominal, fair, serious, critical or unknown. This is OS thermal pressure, not temperature, fan RPM or proof of throttling. Sampling never enters the GPU gate, creates sessions/caches or changes workload policy. Missing telemetry from an older server and unreachable-server readings must display unavailable rather than nominal. Decomposer uses its existing visible-only 10-second Server Status polling and clears old samples on failure. Optional fields preserve older client/worker interoperability.
+
+Dashboard observer: authenticated service.status returns a terminal serviceStatus
+RemoteAgentEvent from WorkerBridge's existing metadata mirror, including idle /
+prefill / decode phase and counts. It never calls stream, creates a session,
+queries tensors, takes JobGate or cancels/drains GPU work. Dashboard can watch
+without interfering with inference; capabilities advertises the operation.

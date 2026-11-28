@@ -191,6 +191,20 @@ public actor WorkerBridge {
             }
         }
     }
+    /// Metadata-only observer. Never sends a worker command or takes a GPU slot.
+    public func dashboardStatus(requestID: UUID) -> RemoteAgentEvent {
+        var event = RemoteAgentEvent("serviceStatus", requestID: requestID)
+        if configuration == nil { event.text = startupInProgress ? "Loading model" : "Unavailable" }
+        else if requestStartedAt == nil { event.text = "Idle" }
+        else if let done = prefillCompletedTokens, let total = prefillTotalTokens, done < total { event.text = "Processing prompt" }
+        else { event.text = generatedTokens > 0 ? "Decoding" : "Starting request" }
+        event.model = configuration; event.epoch = epoch
+        event.inputTokens = inputTokens; event.reusedTokens = reusedTokens
+        event.generatedTokens = generatedTokens; event.prefillCompletedTokens = prefillCompletedTokens; event.prefillTotalTokens = prefillTotalTokens
+        event.activeBytes = activeBytes; event.cacheBytes = cacheBytes; event.cacheCount = cacheCount; event.sessionCount = sessionCount
+        event.terminal = true
+        return event
+    }
     public func stream(_ request: RemoteAgentRequest) throws -> AsyncThrowingStream<RemoteAgentEvent, Error> {
         guard configuration != nil, process?.isRunning == true else { throw HarnessError.state("worker_unavailable: " + status) }
         guard pending.isEmpty, cancelling.isEmpty else { throw HarnessError.state("busy: only one GPU request may run; cancellation may still be draining") }
